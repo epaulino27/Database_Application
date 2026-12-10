@@ -117,4 +117,4 @@ One limitation of the current implementation is that recommendations are explora
 
 ## Author
 
-Created as the final project for the Bring Your Own Data course.
+Esperanza Paulino
