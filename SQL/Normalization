@@ -1,0 +1,121 @@
+
+CREATE TABLE IF NOT EXISTS staging_final_schema.studios (
+    studio_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    studio_name VARCHAR(100) UNIQUE NOT NULL,
+    prominence VARCHAR(10) DEFAULT 'Low' NOT NULL
+        CHECK (prominence IN ('High', 'Medium', 'Low'))
+);
+
+CREATE TABLE IF NOT EXISTS staging_final_schema.shows (
+    show_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    rank INTEGER,
+    release_year INTEGER,
+    studio_id INTEGER REFERENCES staging_final_schema.studios(studio_id),
+    description TEXT,
+    type VARCHAR(50),
+    UNIQUE (name, release_year)
+);
+
+CREATE TABLE IF NOT EXISTS staging_final_schema.tags (
+    tag_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tag_name VARCHAR(100) UNIQUE NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS staging_final_schema.show_tags (
+    show_id INTEGER REFERENCES staging_final_schema.shows(show_id),
+    tag_id INTEGER REFERENCES staging_final_schema.tags(tag_id),
+    PRIMARY KEY (show_id, tag_id)
+);
+
+INSERT INTO staging_final_schema.studios (
+    studio_name,
+    prominence
+)
+SELECT DISTINCT
+    studio,
+    'Low'
+FROM staging_final_schema.full_data_set
+WHERE studio IS NOT NULL
+ON CONFLICT (studio_name) DO NOTHING;
+
+UPDATE staging_final_schema.studios
+SET prominence = 'High'
+WHERE studio_name IN (
+    'Toei Animation',
+    'Sunrise',
+    'Madhouse',
+    'Bones',
+    'Studio Pierrot',
+    'Kyoto Animation',
+    'A-1 Pictures',
+    'Production I.G',
+    'ufotable',
+    'TMS Entertainment'
+);
+
+UPDATE staging_final_schema.studios
+SET prominence = 'Medium'
+WHERE studio_name IN (
+    'J.C.Staff',
+    'OLM',
+    'Nippon Animation',
+    'Tatsunoko Production',
+    'Studio 4°C',
+    'AIC',
+    'Xebec',
+    'SILVER LINK.',
+    'Doga Kobo',
+    'Studio Deen',
+    'Gonzo',
+    'Zexcs',
+    'Brain''s Base',
+    'Shin-Ei Animation',
+    'Shanghai Animation Film Studio',
+    'DLE'
+);
+
+INSERT INTO staging_final_schema.shows (
+    name,
+    rank,
+    release_year,
+    studio_id,
+    description,
+    type
+)
+SELECT
+    f.name,
+    f.rank,
+    f.release_year,
+    s.studio_id,
+    f.description,
+    f.type
+FROM staging_final_schema.full_data_set f
+LEFT JOIN staging_final_schema.studios s
+    ON f.studio = s.studio_name
+ON CONFLICT (name, release_year) DO NOTHING;
+
+-- Insert unique tags
+INSERT INTO staging_final_schema.tags (tag_name)
+SELECT DISTINCT TRIM(tag)
+FROM staging_final_schema.full_data_set,
+     UNNEST(STRING_TO_ARRAY(tags, ',')) AS tag
+WHERE tags IS NOT NULL
+  AND TRIM(tag) <> ''
+ON CONFLICT (tag_name) DO NOTHING;
+
+-- Link tags to shows
+INSERT INTO staging_final_schema.show_tags (show_id, tag_id)
+SELECT DISTINCT
+    sh.show_id,
+    t.tag_id
+FROM staging_final_schema.full_data_set f
+JOIN staging_final_schema.shows sh
+    ON f.name = sh.name
+   AND f.release_year = sh.release_year
+CROSS JOIN UNNEST(STRING_TO_ARRAY(f.tags, ',')) AS tag
+JOIN staging_final_schema.tags t
+    ON t.tag_name = TRIM(tag)
+WHERE f.tags IS NOT NULL
+  AND TRIM(tag) <> ''
+ON CONFLICT DO NOTHING;
