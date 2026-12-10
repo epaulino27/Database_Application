@@ -1,0 +1,96 @@
+--make data_set_1
+CREATE TABLE IF NOT EXISTS staging_final_schema.data_set_1 (
+    --identifiers
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name TEXT NOT NULL,
+
+    --core attributes
+    rank INTEGER NOT NULL,
+    year INTEGER NOT NULL,
+    studio TEXT NOT NULL,
+    studio_prominence TEXT DEFAULT 'low' NOT NULL,
+
+    --descriptive/enrichment fields
+    tags TEXT,
+    description TEXT,
+    type TEXT
+);
+
+--ensure I don't accidently add duplicate data 
+ALTER TABLE staging_final_schema.data_set_1
+ADD CONSTRAINT uq_data_set_1_name_year
+UNIQUE (name, year);
+
+--copy relevant data into data_set_1
+INSERT INTO staging_final_schema.data_set_1 (
+    name,
+    rank,
+    year,
+    studio,
+    tags,
+    type
+)
+SELECT
+    "Name" as name,
+    CEIL("Ranked"::numeric)::integer AS rank,
+    substring("Aired" from '\d{4}')::INTEGER as year,
+    "Studios" AS studio,
+    "Genres" AS tags,
+    "Type" AS type
+FROM raw_final_schema.data_set_1
+WHERE substring("Aired" from '\d{4}') IS NOT NULL
+  AND "Name" IS NOT NULL
+  AND "Ranked" IS NOT NULL
+  AND btrim("Ranked"::text) ~ '^[+-]?[0-9]+([.][0-9]+)?$'
+  AND "Studios" IS NOT NULL
+ON CONFLICT (name, year) DO NOTHING;
+
+
+--make data_set_2
+CREATE TABLE IF NOT EXISTS staging_final_schema.data_set_2 (
+    --identifiers
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name TEXT NOT NULL,
+
+    --core attributes
+    rank INTEGER NOT NULL,
+    year INTEGER NOT NULL,
+    studio TEXT NOT NULL,
+    studio_prominence TEXT DEFAULT 'low' NOT NULL,
+
+    --descriptive/enrichment fields
+    tags TEXT,
+    description TEXT,
+    type TEXT
+);
+
+--ensure I don't accidently add duplicate data 
+ALTER TABLE staging_final_schema.data_set_2
+ADD CONSTRAINT uq_data_set_2_name_year
+UNIQUE (name, year);
+
+--copy relevant data into data_set_2
+INSERT INTO staging_final_schema.data_set_2 (
+    name,
+    rank,
+    year,
+    studio,
+    tags,
+    description,
+    type
+)
+SELECT
+    "Name" as name,
+    CEIL("Rank"::numeric)::integer AS rank,
+    "Release_year" as year,
+    "Studio" AS studio,
+    "Tags" AS tags,
+    "Description" AS description,
+    "Type" AS type
+FROM raw_final_schema.data_set_2
+WHERE "Release_year" IS NOT NULL
+  AND "Name" IS NOT NULL
+  AND "Rank" IS NOT NULL
+  AND btrim("Rank"::text) ~ '^[+-]?[0-9]+([.][0-9]+)?$'
+  AND "Studio" IS NOT NULL
+ON CONFLICT (name, year) DO NOTHING;
