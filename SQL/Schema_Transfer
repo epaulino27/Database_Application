@@ -1,0 +1,13 @@
+-- move over to working schema
+-- note that I will be rerunning my other code to keep the staging schema intact
+ALTER TABLE staging_final_schema.studios
+SET SCHEMA final_schema;
+
+ALTER TABLE staging_final_schema.shows
+SET SCHEMA final_schema;
+
+ALTER TABLE staging_final_schema.tags
+SET SCHEMA final_schema;
+
+ALTER TABLE staging_final_schema.show_tags
+SET SCHEMA final_schema;
