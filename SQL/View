@@ -1,0 +1,30 @@
+CREATE OR REPLACE VIEW demo_shows AS
+
+SELECT *
+FROM (
+    SELECT
+        sh.show_id,
+        sh.name,
+        sh.rank,
+        sh.release_year,
+        sh.type,
+        sh.description,
+
+        st.studio_id,
+        st.studio_name,
+        st.prominence,
+
+        ROW_NUMBER() OVER (
+            PARTITION BY sh.studio_id
+            ORDER BY RANDOM()
+        ) AS rn
+
+    FROM shows sh
+    JOIN studios st
+        ON sh.studio_id = st.studio_id
+) x
+
+WHERE
+      (prominence = 'High'   AND rn <= 3)
+   OR (prominence = 'Medium' AND rn <= 3)
+   OR (prominence = 'Low'    AND rn <= 1);
