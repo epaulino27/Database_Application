@@ -1,0 +1,55 @@
+-- combine data_set_1 and data_set_2
+CREATE TABLE IF NOT EXISTS staging_final_schema.full_data_set (
+    -- identifiers
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name TEXT NOT NULL,
+
+    -- core attributes
+    rank INTEGER NOT NULL,
+    release_year INTEGER NOT NULL,
+    studio TEXT NOT NULL,
+    studio_prominence TEXT DEFAULT 'Low' NOT NULL,
+
+    -- descriptive/enrichment fields
+    tags TEXT,
+    description TEXT,
+    type TEXT
+);
+
+-- ensure I don't accidentally add duplicate data
+-- only run once
+--ALTER TABLE staging_final_schema.full_data_set
+--ADD CONSTRAINT uq_full_data_set_name_year
+--UNIQUE (name, release_year);
+
+-- copy relevant data from data_set_1
+INSERT INTO staging_final_schema.full_data_set (
+    name, rank, release_year, studio, tags, description, type
+)
+SELECT name, rank, year, studio, tags, description, type
+FROM staging_final_schema.data_set_1
+ON CONFLICT (name, release_year) DO NOTHING;
+
+-- copy relevant data from data_set_2
+INSERT INTO staging_final_schema.full_data_set (
+    name, rank, release_year, studio, tags, description, type
+)
+SELECT
+    name, rank, year, studio, tags, description, type
+FROM staging_final_schema.data_set_2
+ON CONFLICT (name, release_year) DO NOTHING;
+
+-- remove unwanted Unknown studio entries
+DELETE FROM staging_final_schema.full_data_set
+WHERE LOWER(TRIM(studio)) = 'unknown';
+
+-- standardize inconsistent studio names
+UPDATE staging_final_schema.full_data_set
+SET studio = CASE
+    WHEN LOWER(TRIM(studio)) = 'madhouse' THEN 'Madhouse'
+    WHEN LOWER(TRIM(studio)) IN ('pierrot', 'studio pierrot')
+        THEN 'Studio Pierrot'
+    WHEN LOWER(TRIM(studio)) = 'studio deen' THEN 'Studio Deen'
+    WHEN LOWER(TRIM(studio)) = 'bones' THEN 'Bones'
+    ELSE TRIM(studio)
+END;
