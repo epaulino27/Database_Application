@@ -1,0 +1,15 @@
+CREATE VIEW public.shows AS
+SELECT *
+FROM final_schema.shows;
+
+CREATE VIEW public.studios AS
+SELECT *
+FROM final_schema.studios;
+
+CREATE VIEW public.tags AS
+SELECT *
+FROM final_schema.tags;
+
+CREATE VIEW public.show_tags AS
+SELECT *
+FROM final_schema.show_tags;
